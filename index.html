@@ -93,9 +93,20 @@ tr:last-child td{border-bottom:none}
 .manual-form .ft{font-size:12px;font-weight:500;color:var(--text2);margin-bottom:10px}
 .inline-fields{display:flex;gap:8px;flex-wrap:wrap}
 .inline-fields .field{flex:1;min-width:100px;margin-bottom:0}
+.eol{background:#FAEEDA;border-bottom:0.5px solid rgba(99,56,6,0.2);color:#633806;padding:10px 1.25rem;font-size:13px;line-height:1.5;display:flex;gap:10px;align-items:flex-start}
+.eol-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none;margin-top:5px}
+.eol strong{font-weight:600}
+.eol-sub{display:block;font-size:12px;color:#8a6520;margin-top:2px}
 </style>
 </head>
 <body>
+<div class="eol">
+  <div class="eol-dot"></div>
+  <div>
+    <strong>Sistema descontinuado.</strong> O controle de ponto da Deccorar não é mais feito por aqui — registros batidos nesta página não são acompanhados por ninguém.
+    <span class="eol-sub">Para consultar registros anteriores, procure o setor responsável.</span>
+  </div>
+</div>
 <div class="topbar">
   <div class="logo"><div class="logo-dot"></div>Deccorar · Ponto</div>
   <div class="nav" id="nav-area"></div>
