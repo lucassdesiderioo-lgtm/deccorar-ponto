@@ -13,10 +13,25 @@ qualquer coisa.**
 Só o front-end: um único arquivo, `index.html`, com todo o HTML, CSS e JavaScript
 da aplicação. Não há build, dependências ou pipeline — a página é servida estática.
 
-**O back-end não está aqui.** A página consome uma API em `/api/*` que vive em outro
-lugar (é o processo registrado no pm2 como `deccorar-ponto`). Quem for desligar o
-serviço precisa localizar esse código e o banco de dados separadamente; nada neste
-repositório aponta para eles.
+**O back-end não está aqui.** A página consome uma API em `/api/*` servida por um
+processo que vive fora deste repositório. No servidor de produção:
+
+| | |
+| --- | --- |
+| Back-end | `/var/www/deccorar-ponto/server.js` (Node, pm2 `deccorar-ponto`) |
+| Banco | `/var/www/deccorar-ponto/data/ponto.db` — SQLite via `better-sqlite3` |
+| Sistema que o substituiu | `pontorh`, em `/opt/pontorh/backend` — base separada, não compartilha dados com este |
+
+## Estado em produção
+
+O serviço está **fora do ar desde 20/05/2026**, não por decisão, mas por defeito: o
+binário nativo do `better-sqlite3` ficou incompatível com o Node do servidor depois
+de uma atualização, e o processo passou a morrer na inicialização. Foram 6.662.534
+reinícios em três meses, consumindo CPU continuamente, até o processo ser parado.
+
+Na prática isso significa que **nenhum ponto foi registrado aqui desde 20/05/2026** e
+o banco não recebeu escrita nesse período. Diagnóstico completo e roteiro de
+desligamento em [`DESCOMISSIONAMENTO.md`](DESCOMISSIONAMENTO.md).
 
 ## O que o sistema fazia
 

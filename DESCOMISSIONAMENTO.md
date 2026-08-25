@@ -11,8 +11,9 @@ entre os dois.
 
 ## Passo 0 — Parar o crash loop (faça agora)
 
-O processo está reiniciando em loop (665 restarts, uptime 0s, 100% de CPU). Ele já
-não está servindo nada — um processo que morre antes de subir não responde a
+O processo estava reiniciando em loop: **6.662.534 restarts** desde 2026-05-20,
+uptime sempre 0s, CPU no talo — cerca de um crash a cada 1,3 segundo, por três meses.
+Ele não estava servindo nada; um processo que morre antes de subir não responde a
 requisição nenhuma. Parar não perde dado e devolve o processador na hora:
 
 ```bash
@@ -31,12 +32,30 @@ pm2 describe deccorar-ponto > ~/deccorar-ponto-describe.txt
 pm2 logs deccorar-ponto --err --lines 200 --nostream > ~/deccorar-ponto-erros.txt
 ```
 
-O `describe` mostra o campo `script path`, que é onde o back-end realmente mora — a
-informação que falta neste repositório. Vale ler antes de continuar.
+### Causa do loop (diagnosticada)
 
-> Se o `script path` apontar para um `.html`, a causa do loop é essa: o Node tenta
-> executar HTML como JavaScript e morre no primeiro caractere. Não muda o
-> descomissionamento, mas explica o sintoma.
+O back-end fica em `/var/www/deccorar-ponto/server.js` e usa `better-sqlite3`, um
+módulo com binário nativo. O binário foi compilado contra `NODE_MODULE_VERSION 115`
+(Node 20) e o servidor hoje roda **Node 22.23.2**, que exige a 127:
+
+```
+Error: The module '.../better-sqlite3/build/Release/better_sqlite3.node'
+was compiled against a different Node.js version using NODE_MODULE_VERSION 115.
+This version of Node.js requires NODE_MODULE_VERSION 127.
+  code: 'ERR_DLOPEN_FAILED'
+```
+
+O `server.js:11` abre o banco na primeira linha de execução, então a falha acontece
+antes de qualquer coisa subir. O `node_modules` é de 14/abr e o loop começou em
+20/mai: o Node foi atualizado no servidor e o módulo nativo não foi recompilado.
+
+**Consequência que importa para o descomissionamento:** o sistema não responde desde
+20/05/2026. Ninguém bateu ponto por aqui em três meses, e o banco não recebeu
+escrita nenhuma nesse período — os dados param na última batida antes dessa data.
+
+Se em algum momento for preciso consultar os registros pela interface, o conserto é
+`cd /var/www/deccorar-ponto && npm rebuild better-sqlite3`. Para exportar os dados
+isso não é necessário: o SQLite é lido direto do arquivo, com o serviço parado.
 
 ---
 
@@ -52,30 +71,28 @@ um dia por vez (`GET /api/registros?data=`) ou um colaborador por mês
 (`GET /api/relatorio/:id/:mes`). E, com o processo parado, a API não responde de
 qualquer forma.
 
-Localize o banco a partir do `script path` do passo 0. Conforme o que encontrar:
-
-**SQLite** (arquivo `.db`/`.sqlite` na pasta da aplicação):
+O banco é **SQLite**, em `/var/www/deccorar-ponto/data/ponto.db` (216 KB). Com o
+serviço parado o arquivo está em repouso, então copiar é seguro.
 
 ```bash
-cp caminho/do/banco.db ~/deccorar-ponto-backup-$(date +%F).db
-sqlite3 caminho/do/banco.db .dump > ~/deccorar-ponto-dump-$(date +%F).sql
+DB=/var/www/deccorar-ponto/data/ponto.db
+
+# cópia fiel do arquivo + dump SQL
+cp "$DB" ~/deccorar-ponto-backup-$(date +%F).db
+sqlite3 "$DB" .dump > ~/deccorar-ponto-dump-$(date +%F).sql
+
+# quais tabelas existem de fato, antes de exportar
+sqlite3 "$DB" ".tables"
 
 # CSVs legíveis por humanos, para quem for consultar depois sem ferramenta
-sqlite3 -header -csv caminho/do/banco.db "SELECT * FROM registros;"      > ~/registros.csv
-sqlite3 -header -csv caminho/do/banco.db "SELECT * FROM colaboradores;"  > ~/colaboradores.csv
-sqlite3 -header -csv caminho/do/banco.db "SELECT * FROM atestados;"      > ~/atestados.csv
+sqlite3 -header -csv "$DB" "SELECT * FROM registros;"      > ~/registros.csv
+sqlite3 -header -csv "$DB" "SELECT * FROM colaboradores;"  > ~/colaboradores.csv
+sqlite3 -header -csv "$DB" "SELECT * FROM atestados;"      > ~/atestados.csv
 ```
 
-**MySQL / PostgreSQL:**
-
-```bash
-mysqldump -u USUARIO -p NOME_DO_BANCO > ~/deccorar-ponto-dump-$(date +%F).sql
-# ou
-pg_dump -U USUARIO NOME_DO_BANCO > ~/deccorar-ponto-dump-$(date +%F).sql
-```
-
-**Arquivos JSON soltos** (possível, dado o tamanho do sistema): copie a pasta de
-dados inteira.
+Os nomes de tabela acima vêm das rotas da API e podem não bater com o schema real —
+rode o `.tables` antes e ajuste. Se `sqlite3` não estiver instalado:
+`apt install sqlite3`.
 
 ### Conferir antes de prosseguir
 
@@ -85,6 +102,9 @@ Backup que ninguém abriu não é backup. Verifique:
 ls -lh ~/deccorar-ponto-*          # os arquivos existem e não estão com 0 byte
 head -5 ~/registros.csv            # tem cabeçalho e linhas de verdade
 wc -l ~/registros.csv              # a contagem faz sentido para o histórico da empresa
+
+# a última batida registrada — deve ser anterior a 20/05/2026
+sqlite3 "$DB" "SELECT MAX(data) FROM registros;"
 ```
 
 Confira também que o período coberto vai até o último dia em que o ponto foi usado
@@ -106,6 +126,21 @@ pm2 status
 
 O `pm2 save` é o que costuma ser esquecido: sem ele, a lista salva anteriormente é
 restaurada no boot e o crash loop reaparece sozinho.
+
+### Limpar o log de erro
+
+Os 6,6 milhões de crashes escreveram um stack trace cada um:
+`/root/.pm2/logs/deccorar-ponto-error.log` está com **6,7 GB**. Não é urgente (o
+disco tem 80 GB livres), mas é gordura pura.
+
+```bash
+du -sh /root/.pm2/logs/deccorar-ponto-*.log
+rm -f /root/.pm2/logs/deccorar-ponto-error.log /root/.pm2/logs/deccorar-ponto-out.log
+```
+
+Só depois de o passo 0 já ter guardado o trecho relevante em
+`~/deccorar-ponto-erros.txt`. Vale conferir se os outros serviços do pm2 têm logs
+crescendo sem rotação: `du -sh /root/.pm2/logs/`.
 
 Se o pm2 não tiver mais nenhum processo e não for mais usado no servidor:
 
