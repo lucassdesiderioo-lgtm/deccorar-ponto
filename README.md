@@ -24,14 +24,24 @@ processo que vive fora deste repositório. No servidor de produção:
 
 ## Estado em produção
 
-O serviço está **fora do ar desde 20/05/2026**, não por decisão, mas por defeito: o
-binário nativo do `better-sqlite3` ficou incompatível com o Node do servidor depois
-de uma atualização, e o processo passou a morrer na inicialização. Foram 6.662.534
-reinícios em três meses, consumindo CPU continuamente, até o processo ser parado.
+O serviço saiu do ar em **17/08/2026**, não por decisão, mas por defeito: o binário
+nativo do `better-sqlite3` ficou incompatível com o Node do servidor depois de uma
+atualização automática, e o processo passou a morrer na inicialização. Foram
+6.662.534 reinícios — cerca de 5 por segundo, por quinze dias — consumindo CPU
+continuamente, até o processo ser parado em 01/09/2026.
 
-Na prática isso significa que **nenhum ponto foi registrado aqui desde 20/05/2026** e
-o banco não recebeu escrita nesse período. Diagnóstico completo e roteiro de
-desligamento em [`DESCOMISSIONAMENTO.md`](DESCOMISSIONAMENTO.md).
+A aplicação funcionou normalmente até ali: o banco exportado tem 2.108 registros de
+ponto, de 14/04/2026 a 17/08/2026, e 22 colaboradores cadastrados.
+
+### Lacuna no registro de ponto
+
+Entre a queda (17/08) e a entrada do `pontorh` em produção (~28/08) houve
+**aproximadamente 11 dias sem nenhum sistema de ponto no ar**. Esse período não foi
+registrado em lugar nenhum e precisa ser reconstruído pelo RH por outros meios, com
+o motivo documentado — é uma lacuna que aparece em fiscalização.
+
+Diagnóstico completo e roteiro de desligamento em
+[`DESCOMISSIONAMENTO.md`](DESCOMISSIONAMENTO.md).
 
 ## O que o sistema fazia
 

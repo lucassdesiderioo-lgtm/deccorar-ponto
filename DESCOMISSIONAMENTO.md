@@ -11,10 +11,10 @@ entre os dois.
 
 ## Passo 0 — Parar o crash loop (faça agora)
 
-O processo estava reiniciando em loop: **6.662.534 restarts** desde 2026-05-20,
-uptime sempre 0s, CPU no talo — cerca de um crash a cada 1,3 segundo, por três meses.
-Ele não estava servindo nada; um processo que morre antes de subir não responde a
-requisição nenhuma. Parar não perde dado e devolve o processador na hora:
+O processo estava reiniciando em loop: **6.662.534 restarts**, uptime sempre 0s, CPU
+no talo — cerca de 5 crashes por segundo, desde 17/08/2026. Ele não estava servindo
+nada; um processo que morre antes de subir não responde a requisição nenhuma. Parar
+não perde dado e devolve o processador na hora:
 
 ```bash
 pm2 stop deccorar-ponto
@@ -46,12 +46,21 @@ This version of Node.js requires NODE_MODULE_VERSION 127.
 ```
 
 O `server.js:11` abre o banco na primeira linha de execução, então a falha acontece
-antes de qualquer coisa subir. O `node_modules` é de 14/abr e o loop começou em
-20/mai: o Node foi atualizado no servidor e o módulo nativo não foi recompilado.
+antes de qualquer coisa subir. O `node_modules` é de 14/abr, compilado contra o Node
+de então; a atualização automática do Node no servidor quebrou a compatibilidade e o
+módulo nativo nunca foi recompilado.
 
-**Consequência que importa para o descomissionamento:** o sistema não responde desde
-20/05/2026. Ninguém bateu ponto por aqui em três meses, e o banco não recebeu
-escrita nenhuma nesse período — os dados param na última batida antes dessa data.
+**Quando o loop começou:** 17/08/2026. O campo `created at` do `pm2 describe` marca
+2026-05-20, mas isso é a data em que o processo foi cadastrado no pm2, não o início
+da falha — confundir os dois leva a subestimar a taxa de crash em seis vezes. As
+duas evidências que fixam a data real: a última escrita no banco
+(`ponto.db`, 17/08 09:24) e o último registro de ponto (17/08). Dividido por
+15 dias, o contador dá ~5 crashes por segundo, coerente com o pm2 reiniciando um
+processo que morre em milissegundos.
+
+**Consequência que importa para o descomissionamento:** os dados vão até 17/08/2026 e
+estão íntegros. O que falta é o período *depois* disso — ver a lacuna registrada no
+[README](README.md#lacuna-no-registro-de-ponto).
 
 Se em algum momento for preciso consultar os registros pela interface, o conserto é
 `cd /var/www/deccorar-ponto && npm rebuild better-sqlite3`. Para exportar os dados
@@ -103,7 +112,7 @@ ls -lh ~/deccorar-ponto-*          # os arquivos existem e não estão com 0 byt
 head -5 ~/registros.csv            # tem cabeçalho e linhas de verdade
 wc -l ~/registros.csv              # a contagem faz sentido para o histórico da empresa
 
-# a última batida registrada — deve ser anterior a 20/05/2026
+# a última batida registrada — deve bater com a data da queda (17/08/2026)
 sqlite3 "$DB" "SELECT MAX(data) FROM registros;"
 ```
 

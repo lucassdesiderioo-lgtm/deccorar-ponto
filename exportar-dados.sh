@@ -113,10 +113,10 @@ echo
 echo "== Resumo =="
 cat "$MANIFESTO"
 echo
-echo "Confira o período coberto acima: a última batida deve ser anterior a"
-echo "20/05/2026, quando o serviço parou de subir. Se for muito anterior, ou se"
-echo "as contagens não fizerem sentido para o tamanho da empresa, PARE — o"
-echo "arquivo no disco pode não ser o banco completo."
+echo "Confira o período coberto acima: a última batida deve bater com a data em"
+echo "que o serviço parou de subir (17/08/2026 na queda diagnosticada). Se for"
+echo "muito anterior, ou se as contagens não fizerem sentido para o tamanho da"
+echo "empresa, PARE — o arquivo no disco pode não ser o banco completo."
 echo
 echo "PRÓXIMO PASSO, o que dá sentido a tudo isto — tirar o pacote do servidor."
 echo "Da sua máquina:"
