@@ -10,8 +10,15 @@ qualquer coisa.**
 
 ## O que este repositório contém
 
-Só o front-end: um único arquivo, `index.html`, com todo o HTML, CSS e JavaScript
-da aplicação. Não há build, dependências ou pipeline — a página é servida estática.
+Só o front-end: `index.html`, com todo o HTML, CSS e JavaScript da aplicação. Não há
+build, dependências ou pipeline.
+
+| Arquivo | Para que serve |
+| --- | --- |
+| `index.html` | a aplicação como era, preservada para referência. **Não é mais servida** — o processo que a entregava foi removido |
+| `descontinuado.html` | o aviso que está no ar hoje em `ponto.deccorar.store:8080` |
+| `nginx-descontinuado.conf` | o bloco de servidor que serve esse aviso |
+| `exportar-dados.sh` | exportação dos dados do banco, somente leitura |
 
 **O back-end não está aqui.** A página consome uma API em `/api/*` servida por um
 processo que vive fora deste repositório. No servidor de produção:
