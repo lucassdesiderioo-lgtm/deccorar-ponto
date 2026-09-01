@@ -55,6 +55,17 @@ for sidecar in "$DB-wal" "$DB-shm"; do
   [ -f "$sidecar" ] && cp "$sidecar" "$DEST/" && echo "$(basename "$sidecar") (sidecar preservado)"
 done
 
+# Anexos: a tabela de atestados guarda metadados, mas os arquivos em si ficam
+# no disco. Exportar um sem o outro deixa a prova pela metade.
+UPLOADS="$(dirname "$DB")/uploads"
+if [ -d "$UPLOADS" ]; then
+  cp -r "$UPLOADS" "$DEST/uploads"
+  N_UP=$(find "$UPLOADS" -type f | wc -l)
+  echo "uploads/ ($N_UP arquivo(s), $(du -sh "$UPLOADS" | cut -f1))"
+else
+  echo "uploads/ não encontrado em $(dirname "$DB") — confira se há anexos em outro lugar"
+fi
+
 # Dump SQL: legível, versionável e restaurável em qualquer SQLite futuro,
 # mesmo que o formato binário mude.
 sqlite3 -readonly "$DB" .dump > "$DEST/ponto.sql"
@@ -69,6 +80,7 @@ MANIFESTO="$DEST/MANIFESTO.txt"
   echo "Data da exportação: $(date '+%F %T %Z')"
   echo "Origem: $DB"
   echo "Integridade: $INTEG"
+  echo "Anexos (uploads/): ${N_UP:-0} arquivo(s)"
   echo
   printf '%-24s %10s\n' "TABELA" "LINHAS"
 } > "$MANIFESTO"
@@ -102,7 +114,7 @@ if [ -n "$vazios" ]; then
   echo "$vazios" | sed 's/^/  /'
 fi
 
-( cd "$DEST" && sha256sum ./* > SHA256SUMS 2>/dev/null || true )
+( cd "$DEST" && find . -type f ! -name SHA256SUMS -exec sha256sum {} + > SHA256SUMS 2>/dev/null || true )
 echo "SHA256SUMS gerado"
 
 PACOTE="$DEST.tar.gz"
